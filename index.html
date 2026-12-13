@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CalcList — Calculadora de Compras & Despesas</title>
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-card: #1e293b;
+      --bg-elevated: #283548;
+      --bg-input: #0f172a;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --op-bg: rgba(56, 189, 248, 0.15);
+      --op-text: #38bdf8;
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.15);
+      --border: rgba(148, 163, 184, 0.14);
+      --shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.6);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #1e293b 0%, #090d16 100%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 820px) {
+      body {
+        padding: 10px;
+        align-items: flex-start;
+      }
+      .app-container {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .brand-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .kbd-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    /* Product + Quantity Row */
+    .item-inputs-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .product-input-wrap {
+      position: relative;
+    }
+
+    .product-input {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 36px 11px 14px;
+      color: var(--text-primary);
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .product-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .product-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .clear-name-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: none;
+      padding: 4px;
+    }
+
+    .clear-name-btn.visible {
+      display: block;
+    }
+
+    .qty-box {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .qty-btn {
+      width: 32px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.08s;
+    }
+
+    .qty-btn:hover {
+      background: #33435b;
+    }
+
+    .qty-btn:active {
+      transform: scale(0.93);
+    }
+
+    .qty-input {
+      width: 44px;
+      text-align: center;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+
+    .qty-input::-webkit-outer-spin-button,
+    .qty-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* Calculator Display */
+    .display-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      text-align: right;
+      margin-bottom: 12px;
+      min-height: 96px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .display-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .unit-tag {
+      color: var(--op-text);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-size: 0.7rem;
+    }
+
+    .expression-line {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .main-value {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .subtotal-preview {
+      font-size: 0.84rem;
+      color: var(--accent);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Keypad Grid */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      flex: 1;
+    }
+
+    .key {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 1.15rem;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      padding: 13px 0;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .key:hover {
+      background: #33435b;
+    }
+
+    .key:active {
+      transform: scale(0.95);
+    }
+
+    .key-op {
+      background: var(--op-bg);
+      color: var(--op-text);
+      border-color: rgba(56, 189, 248, 0.2);
+    }
+
+    .key-op:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .key-util {
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.1);
+    }
+
+    .key-util:hover {
+      background: rgba(251, 191, 36, 0.18);
+    }
+
+    .key-add {
+      grid-column: span 4;
+      background: var(--accent);
+      color: #052e16;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 14px;
+      border: none;
+      margin-top: 2px;
+      gap: 8px;
+      box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.55);
+    }
+
+    .key-add:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    /* Right Panel: Total & History */
+    .total-card {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .total-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .total-amount {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .item-badge {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .list-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+
+    .action-btn:hover {
+      background: #33435b;
+    }
+
+    .action-btn.danger {
+      color: var(--danger);
+      background: var(--danger-soft);
+      border-color: rgba(244, 63, 94, 0.25);
+    }
+
+    .action-btn.danger:hover {
+      background: rgba(244, 63, 94, 0.25);
+    }
+
+    /* Items List */
+    .items-list {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 410px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .items-list::-webkit-scrollbar {
+      width: 5px;
+    }
+    .items-list::-webkit-scrollbar-thumb {
+      background: var(--bg-elevated);
+      border-radius: 10px;
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--text-muted);
+      padding: 36px 16px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .item-row {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      animation: slideIn 0.18s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .item-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .item-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .qty-pill {
+      background: var(--op-bg);
+      color: var(--op-text);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .item-name {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-name.unnamed {
+      color: var(--text-secondary);
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .item-meta {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .item-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .item-price-box {
+      text-align: right;
+      cursor: pointer;
+    }
+
+    .item-price {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      display: block;
+    }
+
+    .edit-hint {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover {
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #f8fafc;
+      color: #0f172a;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 100;
+      pointer-events: none;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-container">
+    <!-- Painel Esquerdo: Calculadora -->
+    <section class="panel">
+      <div class="brand-bar">
+        <div class="brand-title">
+          <span class="brand-dot"></span>
+          <span>CalcList</span>
+        </div>
+        <span class="kbd-hint">Enter = Adicionar</span>
+      </div>
+
+      <div class="item-inputs-row">
+        <div class="product-input-wrap">
+          <input
+            type="text"
+            id="productName"
+            class="product-input"
+            placeholder="Nome do produto (opcional)"
+            autocomplete="off"
+          />
+          <button type="button" id="clearNameBtn" class="clear-name-btn" title="Limpar nome">×</button>
+        </div>
+
+        <div class="qty-box" title="Quantidade de unidades">
+          <button type="button" id="qtyMinusBtn" class="qty-btn" aria-label="Diminuir quantidade">−</button>
+          <input type="number" id="qtyInput" class="qty-input" value="1" min="1" step="1" />
+          <button type="button" id="qtyPlusBtn" class="qty-btn" aria-label="Aumentar quantidade">+</button>
+        </div>
+      </div>
+
+      <div class="display-box">
+        <div class="display-top">
+          <span class="unit-tag">Valor Unitário</span>
+          <div id="expressionDisplay" class="expression-line"></div>
+        </div>
+        <div id="mainDisplay" class="main-value">0</div>
+        <div id="subtotalPreview" class="subtotal-preview">1 un. × R$ 0,00 = R$ 0,00</div>
+      </div>
+
+      <div class="keypad">
+        <button type="button" class="key key-util" data-action="clear">C</button>
+        <button type="button" class="key key-util" data-action="backspace">⌫</button>
+        <button type="button" class="key key-op" data-value="%">%</button>
+        <button type="button" class="key key-op" data-value="/">÷</button>
+
+        <button type="button" class="key" data-value="7">7</button>
+        <button type="button" class="key" data-value="8">8</button>
+        <button type="button" class="key" data-value="9">9</button>
+        <button type="button" class="key key-op" data-value="*">×</button>
+
+        <button type="button" class="key" data-value="4">4</button>
+        <button type="button" class="key" data-value="5">5</button>
+        <button type="button" class="key" data-value="6">6</button>
+        <button type="button" class="key key-op" data-value="-">−</button>
+
+        <button type="button" class="key" data-value="1">1</button>
+        <button type="button" class="key" data-value="2">2</button>
+        <button type="button" class="key" data-value="3">3</button>
+        <button type="button" class="key key-op" data-value="+">+</button>
+
+        <button type="button" class="key" data-value="00">00</button>
+        <button type="button" class="key" data-value="0">0</button>
+        <button type="button" class="key" data-value=",">,</button>
+        <button type="button" class="key key-op" data-action="equals">=</button>
+
+        <button type="button" class="key key-add" id="addItemBtn">
+          <span>+ Adicionar à lista / Somar</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Painel Direito: Resumo e Lista -->
+    <section class="panel">
+      <div class="total-card">
+        <div>
+          <div class="total-label">Total Geral</div>
+          <div id="totalAmount" class="total-amount">R$ 0,00</div>
+        </div>
+        <div id="itemCountBadge" class="item-badge">0 produtos<br>0 un.</div>
+      </div>
+
+      <div class="list-actions">
+        <button type="button" id="copyListBtn" class="action-btn">
+          Copiar Resumo
+        </button>
+        <button type="button" id="clearListBtn" class="action-btn danger">
+          Limpar Lista
+        </button>
+      </div>
+
+      <div id="itemsList" class="items-list">
+        <div class="empty-state">
+          Informe a quantidade e o valor unitário,<br>
+          depois toque em <strong>"+ Adicionar à lista / Somar"</strong>.<br>
+          O nome do produto é opcional.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const productInput = document.getElementById('productName');
+    const clearNameBtn = document.getElementById('clearNameBtn');
+    const qtyInput = document.getElementById('qtyInput');
+    const qtyMinusBtn = document.getElementById('qtyMinusBtn');
+    const qtyPlusBtn = document.getElementById('qtyPlusBtn');
+    const expressionDisplay = document.getElementById('expressionDisplay');
+    const mainDisplay = document.getElementById('mainDisplay');
+    const subtotalPreview = document.getElementById('subtotalPreview');
+    const addItemBtn = document.getElementById('addItemBtn');
+    const totalAmountEl = document.getElementById('totalAmount');
+    const itemCountBadge = document.getElementById('itemCountBadge');
+    const itemsListEl = document.getElementById('itemsList');
+    const copyListBtn = document.getElementById('copyListBtn');
+    const clearListBtn = document.getElementById('clearListBtn');
+    const toastEl = document.getElementById('toast');
+
+    let currentInput = '0';
+    let expression = '';
+    let shouldResetScreen = false;
+    let items = JSON.parse(localStorage.getItem('calclist_items_v2') || '[]');
+    let clearConfirmTimeout = null;
+
+    const formatBRL = (num) => {
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    };
+
+    const formatDisplayNumber = (valStr) => {
+      if (valStr === 'Erro') return 'Erro';
+      return valStr.replace('.', ',');
+    };
+
+    function getQuantity() {
+      const q = parseInt(qtyInput.value, 10);
+      return isNaN(q) || q < 1 ? 1 : q;
+    }
+
+    function getUnitPricePreview() {
+      const parsed = parseFloat(currentInput);
+      return isNaN(parsed) ? 0 : parsed;
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2300);
+    }
+
+    function updateDisplay() {
+      mainDisplay.textContent = formatDisplayNumber(currentInput);
+      expressionDisplay.textContent = expression
+        .replace(/\*/g, '×')
+        .replace(/\//g, '÷')
+        .replace(/-/g, '−')
+        .replace(/\./g, ',');
+
+      const qty = getQuantity();
+      const unit = currentInput === 'Erro' ? 0 : getUnitPricePreview();
+      const subtotal = Math.round(qty * unit * 100) / 100;
+      subtotalPreview.textContent = `${qty} un. × ${formatBRL(unit)} = ${formatBRL(subtotal)}`;
+    }
+
+    function appendValue(val) {
+      if (currentInput === 'Erro') currentInput = '0';
+
+      if (['+', '-', '*', '/'].includes(val)) {
+        if (expression && !shouldResetScreen) {
+          calculateIntermediate();
+        }
+        expression = `${currentInput} ${val}`;
+        shouldResetScreen = true;
+        updateDisplay();
+        return;
+      }
+
+      if (val === '%') {
+        const num = parseFloat(currentInput);
+        if (!isNaN(num)) {
+          currentInput = String(Number((num / 100).toFixed(6)));
+          updateDisplay();
+        }
+        return;
+      }
+
+      if (val === ',') {
+        if (shouldResetScreen) {
+          currentInput = '0.';
+          shouldResetScreen = false;
+        } else if (!currentInput.includes('.')) {
+          currentInput += '.';
+        }
+        updateDisplay();
+        return;
+      }
+
+      if (shouldResetScreen) {
+        currentInput = val === '00' ? '0' : val;
+        shouldResetScreen = false;
+      } else {
+        if (currentInput === '0') {
+          currentInput = val === '00' ? '0' : val;
+        } else {
+          if (currentInput.replace('.', '').length < 12) {
+            currentInput += val;
+          }
+        }
+      }
+      updateDisplay();
+    }
+
+    function calculateIntermediate() {
+      if (!expression) return parseFloat(currentInput) || 0;
+      const fullExpr = `${expression} ${currentInput}`;
+      try {
+        if (!/^[0-9+\-*/.\s]+$/.test(fullExpr)) throw new Error('Invalid');
+        const result = Function(`"use strict"; return (${fullExpr})`)();
+        if (!isFinite(result)) {
+          currentInput = 'Erro';
+          expression = '';
+          updateDisplay();
+          return null;
+        }
+        const rounded = Math.round(result * 10000) / 10000;
+        currentInput = String(rounded);
+        expression = '';
+        shouldResetScreen = true;
+        updateDisplay();
+        return rounded;
+      } catch {
+        currentInput = 'Erro';
+        expression = '';
+        updateDisplay();
+        return null;
+      }
+    }
+
+    function clearCalculator() {
+      currentInput = '0';
+      expression = '';
+      shouldResetScreen = false;
+      updateDisplay();
+    }
+
+    function backspace() {
+      if (shouldResetScreen || currentInput === 'Erro') {
+        currentInput = '0';
+        shouldResetScreen = false;
+      } else if (currentInput.length > 1) {
+        currentInput = currentInput.slice(0, -1);
+      } else {
+        currentInput = '0';
+      }
+      updateDisplay();
+    }
+
+    function addCurrentToList() {
+      let unitValue = expression ? calculateIntermediate() : parseFloat(currentInput);
+
+      if (unitValue === null || isNaN(unitValue) || unitValue <= 0) {
+        showToast('Digite um valor unitário maior que zero');
+        return;
+      }
+
+      const qty = getQuantity();
+      unitValue = Math.round(unitValue * 100) / 100;
+      const totalItemValue = Math.round(qty * unitValue * 100) / 100;
+      const rawName = productInput.value.trim();
+
+      const newItem = {
+        id: Date.now(),
+        name: rawName,
+        qty: qty,
+        unitPrice: unitValue,
+        totalPrice: totalItemValue,
+        time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      };
+
+      items.unshift(newItem);
+      saveAndRender();
+
+      // Reseta campos para o próximo produto
+      productInput.value = '';
+      clearNameBtn.classList.remove('visible');
+      qtyInput.value = '1';
+      clearCalculator();
+      showToast(`${qty}× ${rawName || 'Item'} (${formatBRL(totalItemValue)}) adicionado`);
+    }
+
+    function saveAndRender() {
+      localStorage.setItem('calclist_items_v2', JSON.stringify(items));
+
+      const total = items.reduce((acc, item) => acc + item.totalPrice, 0);
+      const totalUnits = items.reduce((acc, item) => acc + (item.qty || 1), 0);
+
+      totalAmountEl.textContent = formatBRL(total);
+      itemCountBadge.innerHTML = `${items.length} ${items.length === 1 ? 'produto' : 'produtos'}<br>${totalUnits} un.`;
+
+      if (items.length === 0) {
+        itemsListEl.innerHTML = `
+          <div class="empty-state">
+            Informe a quantidade e o valor unitário,<br>
+            depois toque em <strong>"+ Adicionar à lista / Somar"</strong>.<br>
+            O nome do produto é opcional.
+          </div>
+        `;
+        return;
+      }
+
+      itemsListEl.innerHTML = '';
+      items.forEach((item, index) => {
+        const displayNumber = items.length - index;
+        const hasName = item.name && item.name.length > 0;
+        const label = hasName ? item.name : `Item #${displayNumber}`;
+        const qty = item.qty || 1;
+        const unitPrice = item.unitPrice ?? item.value;
+        const totalPrice = item.totalPrice ?? (qty * unitPrice);
+
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML = `
+          <div class="item-info" title="Clique para editar nome ou quantidade">
+            <div class="item-title-row">
+              <span class="qty-pill">${qty}×</span>
+              <span class="item-name ${hasName ? '' : 'unnamed'}">${escapeHtml(label)}</span>
+            </div>
+            <div class="item-meta">${qty} un. × ${formatBRL(unitPrice)} • ${item.time}</div>
+          </div>
+          <div class="item-right">
+            <div class="item-price-box" title="Clique para editar valor unitário ou quantidade">
+              <span class="item-price">${formatBRL(totalPrice)}</span>
+              <span class="edit-hint">editar</span>
+            </div>
+            <button type="button" class="icon-btn" title="Remover item" aria-label="Remover">✕</button>
+          </div>
+        `;
+
+        // Editar nome e quantidade
+        row.querySelector('.item-info').addEventListener('click', () => {
+          const updatedName = prompt('Nome do produto (deixe vazio para ignorar):', item.name || '');
+          if (updatedName === null) return;
+
+          const updatedQtyStr = prompt('Quantidade de unidades:', String(qty));
+          if (updatedQtyStr === null) return;
+
+          const parsedQty = parseInt(updatedQtyStr, 10);
+          if (isNaN(parsedQty) || parsedQty < 1) {
+            showToast('Quantidade deve ser pelo menos 1');
+            return;
+          }
+
+          item.name = updatedName.trim();
+          item.qty = parsedQty;
+          item.totalPrice = Math.round(item.qty * unitPrice * 100) / 100;
+          saveAndRender();
+        });
+
+        // Editar valor unitário
+        row.querySelector('.item-price-box').addEventListener('click', () => {
+          const updatedValStr = prompt('Novo valor unitário (ex: 14,00):', String(unitPrice).replace('.', ','));
+          if (updatedValStr === null) return;
+
+          const parsedUnit = parseFloat(updatedValStr.replace(',', '.'));
+          if (isNaN(parsedUnit) || parsedUnit <= 0) {
+            showToast('Valor unitário inválido');
+            return;
+          }
+
+          item.unitPrice = Math.round(parsedUnit * 100) / 100;
+          item.totalPrice = Math.round(qty * item.unitPrice * 100) / 100;
+          saveAndRender();
+        });
+
+        // Remover item
+        row.querySelector('.icon-btn').addEventListener('click', () => {
+          items = items.filter((i) => i.id !== item.id);
+          saveAndRender();
+        });
+
+        itemsListEl.appendChild(row);
+      });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Controles de quantidade
+    qtyMinusBtn.addEventListener('click', () => {
+      const current = getQuantity();
+      if (current > 1) {
+        qtyInput.value = current - 1;
+        updateDisplay();
+      }
+    });
+
+    qtyPlusBtn.addEventListener('click', () => {
+      qtyInput.value = getQuantity() + 1;
+      updateDisplay();
+    });
+
+    qtyInput.addEventListener('input', () => {
+      updateDisplay();
+    });
+
+    qtyInput.addEventListener('blur', () => {
+      qtyInput.value = getQuantity();
+      updateDisplay();
+    });
+
+    // Eventos de clique no teclado da calculadora
+    document.querySelectorAll('.key').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.value;
+        const action = btn.dataset.action;
+        if (val !== undefined) appendValue(val);
+        if (action === 'clear') clearCalculator();
+        if (action === 'backspace') backspace();
+        if (action === 'equals') calculateIntermediate();
+      });
+    });
+
+    addItemBtn.addEventListener('click', addCurrentToList);
+
+    productInput.addEventListener('input', () => {
+      clearNameBtn.classList.toggle('visible', productInput.value.length > 0);
+    });
+
+    clearNameBtn.addEventListener('click', () => {
+      productInput.value = '';
+      clearNameBtn.classList.remove('visible');
+      productInput.focus();
+    });
+
+    // Copiar resumo detalhado
+    copyListBtn.addEventListener('click', async () => {
+      if (items.length === 0) {
+        showToast('A lista está vazia');
+        return;
+      }
+      const ordered = [...items].reverse();
+      const lines = ordered.map((item, idx) => {
+        const name = item.name ? item.name : `Item #${idx + 1}`;
+        const qty = item.qty || 1;
+        const unitPrice = item.unitPrice ?? item.value;
+        const totalPrice = item.totalPrice ?? (qty * unitPrice);
+        return `• ${qty}× ${name} (${formatBRL(unitPrice)} un.) = *${formatBRL(totalPrice)}*`;
+      });
+
+      const total = items.reduce((acc, item) => acc + item.totalPrice, 0);
+      const totalUnits = items.reduce((acc, item) => acc + (item.qty || 1), 0);
+      const summary = `🧾 *Resumo de Compras*\n\n${lines.join('\n')}\n\n📦 Total de unidades: ${totalUnits}\n*Total Geral: ${formatBRL(total)}*`;
+
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast('Resumo detalhado copiado!');
+      } catch {
+        showToast('Não foi possível copiar automaticamente');
+      }
+    });
+
+    // Limpar lista com confirmação em 2 cliques
+    clearListBtn.addEventListener('click', () => {
+      if (items.length === 0) return;
+      if (clearListBtn.dataset.confirm === 'true') {
+        items = [];
+        saveAndRender();
+        clearListBtn.dataset.confirm = 'false';
+        clearListBtn.textContent = 'Limpar Lista';
+        showToast('Lista limpa');
+      } else {
+        clearListBtn.dataset.confirm = 'true';
+        clearListBtn.textContent = 'Confirmar?';
+        clearTimeout(clearConfirmTimeout);
+        clearConfirmTimeout = setTimeout(() => {
+          clearListBtn.dataset.confirm = 'false';
+          clearListBtn.textContent = 'Limpar Lista';
+        }, 3000);
+      }
+    });
+
+    // Suporte ao teclado físico
+    document.addEventListener('keydown', (e) => {
+      const activeTag = document.activeElement.tagName;
+      const isTypingInput = activeTag === 'INPUT';
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addCurrentToList();
+        return;
+      }
+
+      if (isTypingInput) return;
+
+      if (/^[0-9]$/.test(e.key)) {
+        appendValue(e.key);
+      } else if (e.key === ',' || e.key === '.') {
+        appendValue(',');
+      } else if (['+', '-', '*', '/'].includes(e.key)) {
+        appendValue(e.key);
+      } else if (e.key === '%') {
+        appendValue('%');
+      } else if (e.key === 'Backspace') {
+        backspace();
+      } else if (e.key === 'Escape') {
+        clearCalculator();
+      } else if (e.key === '=') {
+        calculateIntermediate();
+      }
+    });
+
+    // Inicializa
+    saveAndRender();
+    updateDisplay();
+  </script>
+</body>
+</html>
